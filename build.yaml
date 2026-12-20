@@ -1,0 +1,17 @@
+# For JPRM, Jellyfin's packaging tool, which handles one generation at a time: this is the one for 12.x.
+# The releases are made by build/package.sh, which builds the three generations.
+name: "DropOff"
+guid: "3c9e5b1a-7d42-4f86-b0e3-9a61c27f58d4"
+version: "1.0.0.12"
+targetAbi: "12.0.0.0"
+framework: "net10.0"
+owner: "autopilot9926"
+overview: "Keeps Continue Watching and Next Up free of what you gave up on."
+description: >
+  Removes abandoned titles from Continue Watching and Next Up, with rules for inactivity, false starts,
+  almost finished titles and series left halfway.
+category: "General"
+artifacts:
+  - "Jellyfin.Plugin.DropOff.dll"
+changelog: >
+  First release.

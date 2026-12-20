@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- One build per generation of Jellyfin: 10.10 (.NET 8), 10.11 (.NET 9), 12.x (.NET 10). -->
+    <TargetFrameworks>net10.0;net9.0;net8.0</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Jellyfin.Plugin.DropOff</RootNamespace>
+    <AssemblyName>Jellyfin.Plugin.DropOff</AssemblyName>
+    <Version>1.0.0.0</Version>
+    <AssemblyVersion>$(Version)</AssemblyVersion>
+    <FileVersion>$(Version)</FileVersion>
+    <Authors>DropOff contributors</Authors>
+    <Company>DropOff</Company>
+    <Product>DropOff</Product>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisMode>Recommended</AnalysisMode>
+    <!-- Reproducible builds: no local file paths end up in the published assembly. -->
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/src/Jellyfin.Plugin.DropOff</PathMap>
+    <DebugType>none</DebugType>
+    <!-- Jellyfin provides its own assemblies: a private copy next to the plugin would break it. -->
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <!-- Always the oldest release of each generation: what it offers exists in all the following ones. -->
+  <PropertyGroup>
+    <JellyfinVersion Condition="'$(TargetFramework)' == 'net8.0'">10.10.0</JellyfinVersion>
+    <JellyfinVersion Condition="'$(TargetFramework)' == 'net9.0'">10.11.0</JellyfinVersion>
+    <JellyfinVersion Condition="'$(TargetFramework)' == 'net10.0'">12.0.0</JellyfinVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Jellyfin.Controller" Version="$(JellyfinVersion)">
+      <ExcludeAssets>runtime</ExcludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Jellyfin.Plugin.DropOff.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Web\configPage.html" />
+  </ItemGroup>
+
+</Project>

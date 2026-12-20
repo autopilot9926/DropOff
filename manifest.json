@@ -1,0 +1,12 @@
+[
+  {
+    "guid": "3c9e5b1a-7d42-4f86-b0e3-9a61c27f58d4",
+    "name": "DropOff",
+    "overview": "Keeps Continue Watching and Next Up free of what you gave up on.",
+    "description": "Removes abandoned titles from Continue Watching and Next Up, with rules for inactivity, false starts, almost finished titles and series left halfway. Rules can differ per user, titles and tags can be excluded, a simulation shows what would be cleaned and why, and everything can be restored in one click.",
+    "owner": "autopilot9926",
+    "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/autopilot9926/DropOff/main/logo.png",
+    "versions": []
+  }
+]

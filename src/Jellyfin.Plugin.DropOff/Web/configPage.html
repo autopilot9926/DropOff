@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>DropOff</title>
+</head>
+<body>
+<div id="DropOffConfigPage" data-role="page" class="page type-interior pluginConfigurationPage"
+     data-require="emby-input,emby-button,emby-select,emby-checkbox">
+    <!-- Only Jellyfin's own components and theme; these few rules only lay them out. -->
+    <style>
+        #DropOffConfigPage .do-hide { display: none !important; }
+        #DropOffConfigPage .do-tabs { display: flex; flex-wrap: wrap; margin: 0 0 1.5em; border-bottom: 1px solid rgba(127, 127, 127, .3); }
+        #DropOffConfigPage .do-tabs button { margin: 0; padding: .8em 1.1em; border: 0; border-bottom: 2px solid transparent; background: none; color: inherit; font: inherit; opacity: .7; cursor: pointer; }
+        #DropOffConfigPage .do-tabs button:hover, #DropOffConfigPage .do-tabs button:focus-visible { opacity: 1; }
+        #DropOffConfigPage .do-tabs button[aria-selected=true] { border-bottom-color: #00a4dc; opacity: 1; }
+        #DropOffConfigPage .do-panel { padding: 1em 1.2em .4em; margin-bottom: 2em; border-radius: .3em; background: rgba(127, 127, 127, .1); }
+        #DropOffConfigPage .do-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(15em, 1fr)); column-gap: 1.5em; align-items: start; }
+        #DropOffConfigPage .do-fields select { appearance: auto; }
+        #DropOffConfigPage .do-actions { display: flex; flex-wrap: wrap; gap: .5em; margin: 1em 0; }
+        #DropOffConfigPage .do-actions .emby-button { margin: 0; }
+        #DropOffConfigPage .do-off { opacity: .5; }
+        #DropOffConfigPage .do-danger { color: #cc3333; }
+        #DropOffConfigPage .do-hint { margin: .2em 0 1.2em; }
+        #DropOffConfigPage .listItemBodyText { white-space: normal; }
+    </style>
+    <div data-role="content">
+        <div class="content-primary">
+
+            <div class="sectionTitleContainer flex align-items-center">
+                <h2 class="sectionTitle">DropOff</h2>
+            </div>
+            <p class="fieldDescription do-hint" data-t="intro"></p>
+
+            <div class="do-tabs" role="tablist">
+                <button type="button" role="tab" id="doTabRules" aria-controls="doRules" data-t="tabRules"></button>
+                <button type="button" role="tab" id="doTabUsers" aria-controls="doUsers" data-t="tabUsers"></button>
+                <button type="button" role="tab" id="doTabExclusions" aria-controls="doExclusions" data-t="tabExclusions"></button>
+                <button type="button" role="tab" id="doTabHistory" aria-controls="doHistory" data-t="tabHistory"></button>
+            </div>
+
+            <form id="doRules" role="tabpanel" aria-labelledby="doTabRules">
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label><input is="emby-checkbox" type="checkbox" id="doAutomatic" /><span data-t="automatic"></span></label>
+                    <div class="fieldDescription checkboxFieldDescription"><span data-t="automaticHint"></span> <a href="#/dashboard/tasks" class="button-link" data-t="schedule"></a></div>
+                </div>
+                <div id="doGlobalFields"></div>
+                <button is="emby-button" type="submit" class="raised button-submit block"><span data-t="save"></span></button>
+            </form>
+
+            <div id="doUsers" role="tabpanel" aria-labelledby="doTabUsers">
+                <p class="fieldDescription do-hint" data-t="usersHint"></p>
+                <form class="do-panel do-hide" id="doUserEditor">
+                    <h3 id="doUserName" style="margin-top:0;"></h3>
+                    <div class="selectContainer">
+                        <select is="emby-select" id="doUserMode" data-label="mode">
+                            <option value="Default" data-t="modeDefault"></option>
+                            <option value="Custom" data-t="modeCustom"></option>
+                            <option value="Disabled" data-t="modeDisabled"></option>
+                        </select>
+                    </div>
+                    <div id="doUserFields"></div>
+                    <div class="do-actions">
+                        <button is="emby-button" type="submit" class="raised button-submit"><span data-t="save"></span></button>
+                        <button is="emby-button" type="button" class="raised button-cancel" id="doUserCancel"><span data-t="cancel"></span></button>
+                    </div>
+                </form>
+                <div class="paperList" id="doUserList"></div>
+            </div>
+
+            <div id="doExclusions" role="tabpanel" aria-labelledby="doTabExclusions">
+                <form id="doTagsForm" class="verticalSection">
+                    <h3 class="sectionTitle" data-t="tags"></h3>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="doTags" data-label="tagsLabel" />
+                        <div class="fieldDescription" data-t="tagsHint"></div>
+                    </div>
+                    <button is="emby-button" type="submit" class="raised button-submit"><span data-t="save"></span></button>
+                </form>
+                <div class="verticalSection">
+                    <h3 class="sectionTitle" data-t="titles"></h3>
+                    <form id="doSearchForm">
+                        <div class="inputContainer">
+                            <input is="emby-input" type="search" id="doSearch" autocomplete="off" data-label="search" />
+                            <div class="fieldDescription" data-t="searchHint"></div>
+                        </div>
+                    </form>
+                    <div class="paperList" id="doResults" style="margin-bottom:2em;"></div>
+                    <div class="paperList" id="doExcluded"></div>
+                </div>
+            </div>
+
+            <div id="doHistory" role="tabpanel" aria-labelledby="doTabHistory">
+                <p class="fieldDescription do-hint" data-t="runHint"></p>
+                <div class="do-actions">
+                    <button is="emby-button" type="button" class="raised button-submit" id="doSimulate"><span data-t="simulate"></span></button>
+                    <button is="emby-button" type="button" class="raised" id="doRun"><span data-t="run"></span></button>
+                </div>
+                <div class="verticalSection">
+                    <h3 class="sectionTitle" id="doReportTitle"></h3>
+                    <p class="fieldDescription do-hint" id="doReportSummary"></p>
+                    <div class="paperList" id="doReport"></div>
+                </div>
+                <div class="verticalSection">
+                    <h3 class="sectionTitle" data-t="history"></h3>
+                    <p class="fieldDescription do-hint" data-t="historyHint"></p>
+                    <div class="paperList" id="doEntries"></div>
+                    <div class="do-actions">
+                        <button is="emby-button" type="button" class="raised" id="doRestoreRun"><span data-t="restoreRun"></span></button>
+                        <button is="emby-button" type="button" class="raised" id="doClear"><span data-t="clear"></span></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script type="text/javascript">
+        // Jellyfin rewrites "dollar + brace" in plugin pages, so there are no template literals here.
+        // Titles come from the library: they are only ever written with textContent.
+        (function () {
+            var pluginId = '3c9e5b1a-7d42-4f86-b0e3-9a61c27f58d4';
+            var root = document.querySelector('#DropOffConfigPage');
+            var config = { Rules: {}, Users: [], ExcludedItems: [], ExcludedTags: [] };
+            var status = { Report: null, History: [], Limits: null };
+            var users = [];
+            var editedUser = null;
+            var PAGE = 50;
+
+            var TABS = ['Rules', 'Users', 'Exclusions', 'History'];
+
+            // One description for both forms: the global rules and those of a user.
+            var SECTIONS = [
+                { title: 'inactivity', hint: 'inactivityHint', fields: [['MovieDays', 0, 3650], ['EpisodeDays', 0, 3650], ['OtherDays', 0, 3650]] },
+                { title: 'falseStarts', hint: 'falseStartsHint', limit: 'min', fields: [['FalseStartPercent', 0, 100], ['FalseStartDays', 1, 3650]] },
+                { title: 'almost', hint: 'almostHint', limit: 'max', fields: [['AlmostFinishedPercent', 0, 100], ['AlmostFinishedDays', 1, 3650], ['AlmostFinishedAction', ['MarkWatched', 'Remove']]] },
+                { title: 'nextUp', hint: 'nextUpHint', fields: [['NextUpDays', 0, 3650]] }
+            ];
+
+            var ACTION_ICONS = { RemoveFromResume: 'playlist_remove', MarkWatched: 'check', HideFromNextUp: 'visibility_off' };
+
+            var I18N = {
+                fr: {
+                    intro: 'Retire de « Reprendre la lecture » et « À suivre » ce que vos utilisateurs ont abandonné. Tout ce qui est retiré peut être restauré.',
+                    tabRules: 'Règles globales', tabUsers: 'Règles par utilisateur', tabExclusions: 'Exclusions', tabHistory: 'Simulation et historique',
+                    automatic: 'Nettoyer automatiquement',
+                    automaticHint: 'Une fois par jour. Tant que la case est décochée, la tâche planifiée simule seulement, sans rien modifier.',
+                    schedule: 'Changer l’horaire',
+                    inactivity: 'Expiration par inactivité', inactivityHint: 'Retire un titre commencé que l’utilisateur n’a pas relancé depuis ce nombre de jours. 0 désactive la règle.',
+                    MovieDays: 'Films (jours)', EpisodeDays: 'Épisodes (jours)', OtherDays: 'Autres médias (jours)',
+                    falseStarts: 'Faux départs', falseStartsHint: 'Retire plus tôt un titre à peine commencé. Un pourcentage de 0 désactive la règle.',
+                    FalseStartPercent: 'Progression inférieure à (%)', FalseStartDays: 'Après (jours)',
+                    almost: 'Presque terminés', almostHint: 'Traite un titre dont il ne reste que la fin. Un pourcentage de 0 désactive la règle.',
+                    AlmostFinishedPercent: 'Progression d’au moins (%)', AlmostFinishedDays: 'Après (jours)', AlmostFinishedAction: 'Action',
+                    MarkWatched: 'Marquer comme vu', Remove: 'Retirer de « Reprendre la lecture »', Hide: 'Masquer de « À suivre »',
+                    minLimit: 'Jellyfin ne garde déjà aucune position sous {0} % : choisissez une valeur supérieure.',
+                    maxLimit: 'Jellyfin marque déjà comme vu au-delà de {0} % : choisissez une valeur inférieure.',
+                    nextUp: 'À suivre',
+                    nextUpHint: 'Masque une série laissée en cours de route depuis ce nombre de jours. Les épisodes vus restent vus, et la série revient dès qu’un épisode est lancé. Le délai ne court pas tant qu’il n’y a pas de nouvel épisode à voir. 0 désactive la règle.',
+                    NextUpDays: 'Séries abandonnées (jours)',
+                    usersHint: 'Sans réglage particulier, un utilisateur suit les règles globales.',
+                    mode: 'Règles appliquées', modeDefault: 'Règles globales', modeCustom: 'Règles personnalisées', modeDisabled: 'Ne jamais nettoyer',
+                    edit: 'Modifier', save: 'Enregistrer', cancel: 'Annuler', never: 'jamais', dayUnit: ' j',
+                    sumMovies: 'films ', sumEpisodes: 'épisodes ', sumNextUp: 'À suivre ',
+                    tags: 'Par tag', tagsLabel: 'Tags', tagsHint: 'Séparés par des virgules. Un titre qui porte l’un de ces tags, ou dont la série le porte, n’est jamais nettoyé.',
+                    titles: 'Par titre', search: 'Ajouter un film, une série ou une collection', searchHint: 'Tapez un titre puis Entrée. Exclure une collection exclut tout son contenu.',
+                    add: 'Exclure', remove: 'Ne plus exclure', noResult: 'Aucun titre trouvé.', noExcluded: 'Aucun titre exclu.', missing: 'Titre supprimé de la médiathèque',
+                    Movie: 'Film', Series: 'Série', BoxSet: 'Collection',
+                    runHint: 'La simulation et le nettoyage utilisent les règles enregistrées.',
+                    simulate: 'Simuler', run: 'Nettoyer maintenant', runConfirm: 'Cliquez encore une fois pour nettoyer réellement.',
+                    noReport: 'Dernier passage', noReportHint: 'Aucun passage pour l’instant. Lancez une simulation pour voir ce qui serait nettoyé.',
+                    simulated: 'Simulation du {0}', cleaned: 'Nettoyage du {0}',
+                    wouldCount: '{0} titre(s) seraient nettoyés', didCount: '{0} titre(s) nettoyés', excludedCount: '{0} protégé(s) par une exclusion', failedCount: '{0} en échec, voir le journal du serveur',
+                    history: 'Historique', historyHint: 'Restaurer remet le titre exactement comme avant. Il n’est ensuite plus nettoyé tant que l’utilisateur ne le relance pas.',
+                    noHistory: 'Rien n’a encore été nettoyé.', more: 'Afficher la suite',
+                    restore: 'Restaurer', restoreRun: 'Restaurer tout le dernier nettoyage', clear: 'Vider l’historique',
+                    clearConfirm: 'Cliquez encore une fois : les titres nettoyés ne pourront plus être restaurés. Les séries masquées restent dans la liste.',
+                    restoredCount: '{0} titre(s) restauré(s).', skippedCount: '{0} laissé(s) tels quels : relancés depuis, ou supprimés.',
+                    Restored: 'restauré', Resumed: 'revenue d’elle-même', RemoveFromResume: 'Retiré de « Reprendre la lecture »', WasMarked: 'Marqué comme vu', HideFromNextUp: 'Masquée de « À suivre »',
+                    Inactive: 'Inactif depuis {d} jours', AbandonedSeries: 'Inactive depuis {d} jours', FalseStart: 'Progression {p} % (< {t} %), inactif depuis {d} jours',
+                    AlmostFinished: 'Progression {p} % (≥ {t} %), inactif depuis {d} jours', NeverStartedSeries: 'Aucun épisode vu, et le seul commencé est retiré',
+                    failed: 'L’opération a échoué.', invalid: 'Enregistrement refusé : vérifiez les valeurs.'
+                },
+                en: {
+                    intro: 'Removes what your users gave up on from Continue Watching and Next Up. Everything that is removed can be restored.',
+                    tabRules: 'Global rules', tabUsers: 'Rules per user', tabExclusions: 'Exclusions', tabHistory: 'Simulation and history',
+                    automatic: 'Clean automatically',
+                    automaticHint: 'Once a day. While this box is unticked, the scheduled task only simulates and changes nothing.',
+                    schedule: 'Change the schedule',
+                    inactivity: 'Inactivity', inactivityHint: 'Removes a started title that was not played again for this number of days. 0 turns the rule off.',
+                    MovieDays: 'Movies (days)', EpisodeDays: 'Episodes (days)', OtherDays: 'Other media (days)',
+                    falseStarts: 'False starts', falseStartsHint: 'Removes a barely started title sooner. A percentage of 0 turns the rule off.',
+                    FalseStartPercent: 'Progress under (%)', FalseStartDays: 'After (days)',
+                    almost: 'Almost finished', almostHint: 'Handles a title of which only the end is left. A percentage of 0 turns the rule off.',
+                    AlmostFinishedPercent: 'Progress of at least (%)', AlmostFinishedDays: 'After (days)', AlmostFinishedAction: 'Action',
+                    MarkWatched: 'Mark as watched', Remove: 'Remove from Continue Watching', Hide: 'Hide from Next Up',
+                    minLimit: 'Jellyfin already keeps no position under {0}%: choose a higher value.',
+                    maxLimit: 'Jellyfin already marks as watched above {0}%: choose a lower value.',
+                    nextUp: 'Next Up',
+                    nextUpHint: 'Hides a series left halfway for this number of days. Watched episodes stay watched, and the series comes back as soon as an episode is played. The delay does not run while there is no new episode to watch. 0 turns the rule off.',
+                    NextUpDays: 'Abandoned series (days)',
+                    usersHint: 'Unless set otherwise, a user follows the global rules.',
+                    mode: 'Rules applied', modeDefault: 'Global rules', modeCustom: 'Custom rules', modeDisabled: 'Never clean',
+                    edit: 'Edit', save: 'Save', cancel: 'Cancel', never: 'never', dayUnit: ' d',
+                    sumMovies: 'movies ', sumEpisodes: 'episodes ', sumNextUp: 'Next Up ',
+                    tags: 'By tag', tagsLabel: 'Tags', tagsHint: 'Separated by commas. A title with one of these tags, or whose series has one, is never cleaned.',
+                    titles: 'By title', search: 'Add a movie, a series or a collection', searchHint: 'Type a title, then Enter. Excluding a collection excludes everything in it.',
+                    add: 'Exclude', remove: 'Stop excluding', noResult: 'No title found.', noExcluded: 'No excluded title.', missing: 'Title removed from the library',
+                    Movie: 'Movie', Series: 'Series', BoxSet: 'Collection',
+                    runHint: 'Simulating and cleaning both use the saved rules.',
+                    simulate: 'Simulate', run: 'Clean now', runConfirm: 'Click once more to really clean.',
+                    noReport: 'Last run', noReportHint: 'No run yet. Start a simulation to see what would be cleaned.',
+                    simulated: 'Simulation of {0}', cleaned: 'Cleanup of {0}',
+                    wouldCount: '{0} title(s) would be cleaned', didCount: '{0} title(s) cleaned', excludedCount: '{0} protected by an exclusion', failedCount: '{0} failed, see the server log',
+                    history: 'History', historyHint: 'Restoring puts a title back exactly as it was. It is then left alone until the user plays it again.',
+                    noHistory: 'Nothing has been cleaned yet.', more: 'Show more',
+                    restore: 'Restore', restoreRun: 'Restore the whole last cleanup', clear: 'Clear history',
+                    clearConfirm: 'Click once more: cleaned titles can no longer be restored afterwards. Hidden series stay in the list.',
+                    restoredCount: '{0} title(s) restored.', skippedCount: '{0} left as they are: played again since, or deleted.',
+                    Restored: 'restored', Resumed: 'came back by itself', RemoveFromResume: 'Removed from Continue Watching', WasMarked: 'Marked as watched', HideFromNextUp: 'Hidden from Next Up',
+                    Inactive: 'Inactive for {d} days', AbandonedSeries: 'Inactive for {d} days', FalseStart: 'Progress {p}% (< {t}%), inactive for {d} days',
+                    AlmostFinished: 'Progress {p}% (≥ {t}%), inactive for {d} days', NeverStartedSeries: 'No episode watched, and the only one started is removed',
+                    failed: 'The operation failed.', invalid: 'Not saved: please check the values.'
+                }
+            };
+
+            function get(id) { return root.querySelector('#' + id); }
+            function show(node, visible) { node.classList.toggle('do-hide', !visible); }
+            function toast(text) { Dashboard.alert(text); }
+            function language() { return document.documentElement.getAttribute('lang') || navigator.language || 'en'; }
+            function t(key, value) {
+                var text = I18N[/^fr/i.test(language()) ? 'fr' : 'en'][key];
+                return value === undefined ? text : text.replace('{0}', value);
+            }
+
+            function setLabel(node, text) {
+                node.setAttribute('label', text);
+                if (node.setLabel) { node.setLabel(text); } else if (typeof node.label === 'function') { node.label(text); }
+            }
+
+            function translate() {
+                root.querySelectorAll('[data-t]').forEach(function (n) { n.textContent = t(n.getAttribute('data-t')); });
+                root.querySelectorAll('[data-label]').forEach(function (n) { setLabel(n, t(n.getAttribute('data-label'))); });
+            }
+
+            function element(tag, className, text) {
+                var node = document.createElement(tag);
+                node.className = className;
+                if (text) { node.textContent = text; }
+                return node;
+            }
+
+            function action(icon, label, onClick) {
+                var button = element('button', 'paper-icon-button-light');
+                button.type = 'button';
+                button.title = label;
+                button.setAttribute('aria-label', label);
+                button.appendChild(element('span', 'material-icons ' + icon));
+                button.addEventListener('click', onClick);
+                return button;
+            }
+
+            function row(icon, title, details, buttons, off) {
+                var node = element('div', 'listItem listItem-border' + (off ? ' do-off' : ''));
+                var body = element('div', 'listItemBody two-line');
+                body.appendChild(element('h3', 'listItemBodyText', title));
+                body.appendChild(element('div', 'listItemBodyText secondary', details));
+                node.appendChild(element('span', 'material-icons listItemIcon listItemIcon-transparent ' + icon));
+                node.appendChild(body);
+                (buttons || []).forEach(function (b) { node.appendChild(b); });
+                return node;
+            }
+
+            /** Shows a list, a page at a time. */
+            function fill(list, items, toRow, emptyText, shown) {
+                shown = shown || PAGE;
+                list.textContent = '';
+                items.slice(0, shown).forEach(function (item) { list.appendChild(toRow(item)); });
+                if (!items.length && emptyText) { list.appendChild(element('div', 'fieldDescription', emptyText)); }
+                if (items.length > shown) {
+                    var more = element('button', 'raised emby-button', t('more'));
+                    more.type = 'button';
+                    more.style.marginTop = '1em';
+                    more.addEventListener('click', function () { fill(list, items, toRow, emptyText, shown + PAGE); });
+                    list.appendChild(more);
+                }
+            }
+
+            /** The first click only warns. */
+            function confirmed(button, message) {
+                if (button.classList.contains('do-danger')) {
+                    button.classList.remove('do-danger');
+                    return true;
+                }
+                button.classList.add('do-danger');
+                toast(message);
+                setTimeout(function () { button.classList.remove('do-danger'); }, 5000);
+                return false;
+            }
+
+            function call(type, path, body) {
+                var request = { type: type, url: ApiClient.getUrl('DropOff/' + path) };
+                if (type !== 'DELETE') { request.dataType = 'json'; }
+                if (body) { request.contentType = 'application/json'; request.data = JSON.stringify(body); }
+                return ApiClient.ajax(request);
+            }
+
+            /** Shows the loading indicator during an operation, and a message if it fails. */
+            function busy(operation) {
+                Dashboard.showLoadingMsg();
+                return operation.catch(function (error) {
+                    toast(t(error && error.status === 400 ? 'invalid' : 'failed'));
+                }).finally(function () { Dashboard.hideLoadingMsg(); });
+            }
+
+            /** Applies a change to the latest saved settings, so that nothing else is overwritten. */
+            function update(change) {
+                return busy(ApiClient.getPluginConfiguration(pluginId).then(function (latest) {
+                    change(latest);
+                    return ApiClient.updatePluginConfiguration(pluginId, latest).then(function (result) {
+                        config = latest;
+                        renderSettings();
+                        Dashboard.processPluginConfigurationUpdateResult(result);
+                        return true;
+                    });
+                }));
+            }
+
+            /* ---------- tabs ---------- */
+            function openTab(name) {
+                TABS.forEach(function (tab) {
+                    var selected = tab === name;
+                    get('doTab' + tab).setAttribute('aria-selected', selected);
+                    get('doTab' + tab).tabIndex = selected ? 0 : -1;
+                    show(get('do' + tab), selected);
+                });
+            }
+
+            /* ---------- rules ---------- */
+            function buildFields(container, prefix) {
+                SECTIONS.forEach(function (section) {
+                    var block = element('div', 'verticalSection');
+                    var title = element('h3', 'sectionTitle');
+                    title.setAttribute('data-t', section.title);
+                    var hint = element('p', 'fieldDescription do-hint');
+                    hint.setAttribute('data-t', section.hint);
+                    var grid = element('div', 'do-fields');
+                    block.appendChild(title);
+                    block.appendChild(hint);
+                    block.appendChild(grid);
+                    container.appendChild(block);
+
+                    section.fields.forEach(function (field) {
+                        var isSelect = Array.isArray(field[1]);
+                        var box = element('div', isSelect ? 'selectContainer' : 'inputContainer');
+                        // Jellyfin's components cannot be created by a script, so these are plain fields with its classes.
+                        var input = element(isSelect ? 'select' : 'input', isSelect ? 'emby-select emby-select-withcolor' : 'emby-input');
+                        var label = element('label', isSelect ? 'selectLabel' : 'inputLabel');
+                        input.id = prefix + field[0];
+                        label.htmlFor = input.id;
+                        label.setAttribute('data-t', field[0]);
+                        if (isSelect) {
+                            field[1].forEach(function (value) {
+                                var option = new Option(t(value), value);
+                                option.setAttribute('data-t', value);
+                                input.add(option);
+                            });
+                        } else {
+                            input.type = 'number';
+                            input.min = field[1];
+                            input.max = field[2];
+                            input.required = true;
+                        }
+                        box.appendChild(label);
+                        box.appendChild(input);
+                        if (section.limit && /Percent$/.test(field[0])) {
+                            var warning = element('div', 'fieldDescription do-danger do-hide');
+                            warning.id = input.id + 'Limit';
+                            box.appendChild(warning);
+                            input.addEventListener('input', function () { checkLimit(input, section.limit); });
+                        }
+                        grid.appendChild(box);
+                    });
+                });
+            }
+
+            /** Warns when the server's own limits leave nothing for a rule to do. */
+            function checkLimit(input, kind) {
+                var warning = get(input.id + 'Limit');
+                var value = parseInt(input.value, 10);
+                var limit = status.Limits && (kind === 'min' ? status.Limits.MinPercent : status.Limits.MaxPercent);
+                var useless = !!limit && value > 0 && (kind === 'min' ? value <= limit : value >= limit);
+                warning.textContent = useless ? t(kind + 'Limit', limit) : '';
+                show(warning, useless);
+            }
+
+            function eachField(prefix, use) {
+                SECTIONS.forEach(function (section) {
+                    section.fields.forEach(function (field) { use(get(prefix + field[0]), field[0], section.limit); });
+                });
+            }
+
+            function writeFields(prefix, rules) {
+                eachField(prefix, function (input, name, limit) {
+                    input.value = rules[name];
+                    if (limit && /Percent$/.test(name)) { checkLimit(input, limit); }
+                });
+            }
+
+            function readFields(prefix) {
+                var rules = {};
+                eachField(prefix, function (input, name) { rules[name] = input.type === 'number' ? parseInt(input.value, 10) : input.value; });
+                return rules;
+            }
+
+            /* ---------- users ---------- */
+            function ownRules(user) {
+                return config.Users.filter(function (u) { return sameId(u.UserId, user.Id); })[0];
+            }
+
+            function sameId(a, b) { return String(a).replace(/-/g, '').toLowerCase() === String(b).replace(/-/g, '').toLowerCase(); }
+
+            function days(value) { return value ? value + t('dayUnit') : t('never'); }
+
+            function describeUser(user) {
+                var own = ownRules(user);
+                if (!own) { return t('modeDefault'); }
+                if (own.Mode === 'Disabled') { return t('modeDisabled'); }
+                return [t('modeCustom'), t('sumMovies') + days(own.Rules.MovieDays), t('sumEpisodes') + days(own.Rules.EpisodeDays), t('sumNextUp') + days(own.Rules.NextUpDays)].join(' · ');
+            }
+
+            function openUser(user) {
+                var own = ownRules(user);
+                editedUser = user;
+                get('doUserName').textContent = user.Name;
+                get('doUserMode').value = own ? own.Mode : 'Default';
+                writeFields('doU', own && own.Mode === 'Custom' ? own.Rules : config.Rules);
+                showUserFields();
+                show(get('doUserEditor'), true);
+                get('doUserEditor').scrollIntoView({ block: 'nearest' });
+            }
+
+            function showUserFields() {
+                var custom = get('doUserMode').value === 'Custom';
+                show(get('doUserFields'), custom);
+                // A hidden invalid field would silently block the form.
+                eachField('doU', function (input) { input.disabled = !custom; });
+            }
+
+            function closeUser() {
+                editedUser = null;
+                show(get('doUserEditor'), false);
+            }
+
+            function saveUser(event) {
+                event.preventDefault();
+                var user = editedUser;
+                var mode = get('doUserMode').value;
+                var rules = mode === 'Custom' ? readFields('doU') : null;
+                update(function (c) {
+                    c.Users = c.Users.filter(function (u) { return !sameId(u.UserId, user.Id); });
+                    if (mode !== 'Default') { c.Users.push({ UserId: user.Id, Mode: mode, Rules: rules || c.Rules }); }
+                }).then(function (done) { if (done) { closeUser(); } });
+            }
+
+            /* ---------- exclusions ---------- */
+            function describeItem(item) { return t(item.Type) + (item.ProductionYear ? ' · ' + item.ProductionYear : ''); }
+            function iconOf(type) { return type === 'Series' ? 'tv' : type === 'BoxSet' ? 'video_library' : 'movie'; }
+
+            function exclude(id, add) {
+                update(function (c) {
+                    c.ExcludedItems = c.ExcludedItems.filter(function (x) { return !sameId(x, id); });
+                    if (add) { c.ExcludedItems.push(id); }
+                }).then(function (done) {
+                    if (done && add) {
+                        get('doSearch').value = '';
+                        get('doResults').textContent = '';
+                    }
+                });
+            }
+
+            function search(event) {
+                event.preventDefault();
+                var term = get('doSearch').value.trim();
+                if (!term) { get('doResults').textContent = ''; return; }
+                busy(ApiClient.getItems(ApiClient.getCurrentUserId(), {
+                    SearchTerm: term, Recursive: true, IncludeItemTypes: 'Movie,Series,BoxSet', Limit: 20, EnableImages: false, EnableTotalRecordCount: false
+                }).then(function (result) {
+                    fill(get('doResults'), result.Items.filter(function (item) {
+                        return !config.ExcludedItems.some(function (id) { return sameId(id, item.Id); });
+                    }), function (item) {
+                        return row(iconOf(item.Type), item.Name, describeItem(item), [action('add', t('add'), function () { exclude(item.Id, true); })]);
+                    }, t('noResult'));
+                }));
+            }
+
+            function renderExcluded() {
+                var ids = config.ExcludedItems.slice();
+                var list = get('doExcluded');
+                if (!ids.length) { fill(list, [], null, t('noExcluded')); return; }
+                // In batches: the identifiers go in the address of the request.
+                var batches = [];
+                for (var i = 0; i < ids.length; i += 50) { batches.push(ids.slice(i, i + 50)); }
+                Promise.all(batches.map(function (batch) {
+                    return ApiClient.getItems(ApiClient.getCurrentUserId(), { Ids: batch.join(','), EnableImages: false });
+                })).then(function (results) {
+                    var found = results.reduce(function (all, result) { return all.concat(result.Items); }, []);
+                    fill(list, ids, function (id) {
+                        var item = found.filter(function (x) { return sameId(x.Id, id); })[0];
+                        return row(item ? iconOf(item.Type) : 'help_outline', item ? item.Name : t('missing'), item ? describeItem(item) : id,
+                            [action('delete', t('remove'), function () { exclude(id, false); })]);
+                    });
+                }, function () { toast(t('failed')); });
+            }
+
+            /* ---------- simulation and history ---------- */
+            /** Some browsers announce a language that dates refuse, such as en-US@posix: theirs is then used. */
+            function locale() {
+                try { return Intl.getCanonicalLocales(language().replace('_', '-'))[0]; } catch (error) { return undefined; }
+            }
+
+            function number(value) { return Number(value).toLocaleString(locale()); }
+
+            function reason(item) {
+                return t(item.Reason).replace('{d}', item.Days).replace('{p}', number(item.Percent)).replace('{t}', item.Threshold);
+            }
+
+            function what(item) { return item.Action === 'MarkWatched' ? t('WasMarked') : t(item.Action); }
+            function plan(item) { return t(item.Action === 'HideFromNextUp' ? 'Hide' : item.Action === 'MarkWatched' ? 'MarkWatched' : 'Remove'); }
+
+            function date(value) { return new Date(value).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' }); }
+
+            function renderReport() {
+                var report = status.Report;
+                var title = get('doReportTitle');
+                var summary = get('doReportSummary');
+                if (!report) {
+                    title.textContent = t('noReport');
+                    summary.textContent = t('noReportHint');
+                    get('doReport').textContent = '';
+                    return;
+                }
+                title.textContent = t(report.Simulated ? 'simulated' : 'cleaned', date(report.Date));
+                var parts = [t(report.Simulated ? 'wouldCount' : 'didCount', report.Items.length)];
+                if (report.Excluded) { parts.push(t('excludedCount', report.Excluded)); }
+                if (report.Failed) { parts.push(t('failedCount', report.Failed)); }
+                summary.textContent = parts.join(' · ');
+                // After a real cleanup, the same titles are at the top of the history, where they can be restored.
+                fill(get('doReport'), report.Simulated ? report.Items : [], function (item) {
+                    return row(ACTION_ICONS[item.Action], item.Title, [item.UserName, reason(item), plan(item)].join(' · '));
+                });
+            }
+
+            function renderHistory() {
+                fill(get('doEntries'), status.History, function (entry) {
+                    var item = entry.Item;
+                    var cleaned = entry.Status === 'Cleaned';
+                    var details = [item.UserName, reason(item), what(item), date(entry.Date)];
+                    if (!cleaned) { details.push(t(entry.Status)); }
+                    return row(ACTION_ICONS[item.Action], item.Title, details.join(' · '),
+                        cleaned ? [action('restore', t('restore'), function () { restore([entry.Id]); })] : [], !cleaned);
+                }, t('noHistory'));
+                show(get('doRestoreRun'), lastRun().length > 1);
+                show(get('doClear'), status.History.length > 0);
+            }
+
+            function lastRun() {
+                var first = status.History[0];
+                return first ? status.History.filter(function (e) { return e.RunId === first.RunId && e.Status === 'Cleaned'; }).map(function (e) { return e.Id; }) : [];
+            }
+
+            function refresh() {
+                return call('GET', 'Status').then(function (result) {
+                    status = result;
+                    renderReport();
+                    renderHistory();
+                });
+            }
+
+            function restore(ids) {
+                busy(call('POST', 'Restore', { Ids: ids }).then(function (result) {
+                    var parts = [];
+                    if (result.Restored) { parts.push(t('restoredCount', result.Restored)); }
+                    if (result.Skipped) { parts.push(t('skippedCount', result.Skipped)); }
+                    toast(parts.join(' '));
+                    return refresh();
+                }));
+            }
+
+            /* ---------- page ---------- */
+            function renderSettings() {
+                get('doAutomatic').checked = config.AutomaticCleanup;
+                writeFields('doG', config.Rules);
+                get('doTags').value = config.ExcludedTags.join(', ');
+                fill(get('doUserList'), users, function (user) {
+                    return row('person', user.Name, describeUser(user), [action('edit', t('edit'), function () { openUser(user); })]);
+                });
+                renderExcluded();
+            }
+
+            function load() {
+                busy(Promise.all([ApiClient.getPluginConfiguration(pluginId), ApiClient.getUsers(), refresh()]).then(function (results) {
+                    config = results[0];
+                    users = results[1];
+                    renderSettings();
+                }));
+            }
+
+            buildFields(get('doGlobalFields'), 'doG');
+            buildFields(get('doUserFields'), 'doU');
+
+            TABS.forEach(function (tab, index) {
+                get('doTab' + tab).addEventListener('click', function () { openTab(tab); });
+                get('doTab' + tab).addEventListener('keydown', function (event) {
+                    var step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+                    if (!step) { return; }
+                    event.preventDefault();
+                    event.stopPropagation();
+                    var next = TABS[(index + step + TABS.length) % TABS.length];
+                    openTab(next);
+                    get('doTab' + next).focus();
+                });
+            });
+            get('doRules').addEventListener('submit', function (event) {
+                event.preventDefault();
+                var automatic = get('doAutomatic').checked;
+                var rules = readFields('doG');
+                update(function (c) { c.AutomaticCleanup = automatic; c.Rules = rules; });
+            });
+            get('doUserMode').addEventListener('change', showUserFields);
+            get('doUserEditor').addEventListener('submit', saveUser);
+            get('doUserCancel').addEventListener('click', closeUser);
+            get('doTagsForm').addEventListener('submit', function (event) {
+                event.preventDefault();
+                var tags = get('doTags').value.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+                update(function (c) { c.ExcludedTags = tags; });
+            });
+            get('doSearchForm').addEventListener('submit', search);
+            get('doSimulate').addEventListener('click', function () { busy(call('POST', 'Simulate').then(refresh)); });
+            get('doRun').addEventListener('click', function () {
+                if (confirmed(this, t('runConfirm'))) { busy(call('POST', 'Run').then(refresh)); }
+            });
+            get('doRestoreRun').addEventListener('click', function () { restore(lastRun()); });
+            get('doClear').addEventListener('click', function () {
+                if (confirmed(this, t('clearConfirm'))) { busy(call('DELETE', 'History').then(refresh)); }
+            });
+
+            root.addEventListener('pageshow', function () {
+                translate();
+                openTab('Rules');
+                closeUser();
+                load();
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>
