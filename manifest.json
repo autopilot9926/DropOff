@@ -7,6 +7,31 @@
     "owner": "autopilot9926",
     "category": "General",
     "imageUrl": "https://raw.githubusercontent.com/autopilot9926/DropOff/main/logo.png",
-    "versions": []
+    "versions": [
+      {
+        "version": "1.0.0.12",
+        "changelog": "First release, for Jellyfin 10.10, 10.11 and 12.x. - Removes abandoned titles from Continue Watching: inactivity per media type, false starts, almost finished titles (marked as watched or removed). - Hides series left halfway from Next Up without touching watched episodes; they come back as soon as an episode is played. - Rules per user, exclusions by title, series, collection or tag. - Dry run showing what would be cleaned and why, history with one-click restore. - English and French.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/autopilot9926/DropOff/releases/download/v1.0.0/dropoff_1.0.0.12.zip",
+        "checksum": "b73f541e69a40a272daa4135627d8a48",
+        "timestamp": "2026-12-20T21:55:46Z"
+      },
+      {
+        "version": "1.0.0.11",
+        "changelog": "First release, for Jellyfin 10.10, 10.11 and 12.x. - Removes abandoned titles from Continue Watching: inactivity per media type, false starts, almost finished titles (marked as watched or removed). - Hides series left halfway from Next Up without touching watched episodes; they come back as soon as an episode is played. - Rules per user, exclusions by title, series, collection or tag. - Dry run showing what would be cleaned and why, history with one-click restore. - English and French.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/autopilot9926/DropOff/releases/download/v1.0.0/dropoff_1.0.0.11.zip",
+        "checksum": "188543b6ef09c3fd6316de2aff45a43d",
+        "timestamp": "2026-12-20T21:55:46Z"
+      },
+      {
+        "version": "1.0.0.10",
+        "changelog": "First release, for Jellyfin 10.10, 10.11 and 12.x. - Removes abandoned titles from Continue Watching: inactivity per media type, false starts, almost finished titles (marked as watched or removed). - Hides series left halfway from Next Up without touching watched episodes; they come back as soon as an episode is played. - Rules per user, exclusions by title, series, collection or tag. - Dry run showing what would be cleaned and why, history with one-click restore. - English and French.",
+        "targetAbi": "10.10.0.0",
+        "sourceUrl": "https://github.com/autopilot9926/DropOff/releases/download/v1.0.0/dropoff_1.0.0.10.zip",
+        "checksum": "d69e47b98c954771ce96c3c6807be320",
+        "timestamp": "2026-12-20T21:55:46Z"
+      }
+    ]
   }
 ]
